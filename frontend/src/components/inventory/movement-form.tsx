@@ -35,7 +35,6 @@ export function MovementForm({
       type: "entrada",
       quantity: 1,
       reason: "",
-      responsible: "",
     },
   });
 
@@ -79,13 +78,6 @@ export function MovementForm({
             <p className="text-xs text-danger">{errors.quantity.message}</p>
           ) : null}
         </div>
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="responsible">Responsável</Label>
-        <Input id="responsible" {...register("responsible")} />
-        {errors.responsible ? (
-          <p className="text-xs text-danger">{errors.responsible.message}</p>
-        ) : null}
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="reason">Motivo</Label>

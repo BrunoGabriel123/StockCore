@@ -15,12 +15,15 @@ import { Select } from "@/components/ui/select";
 import type { MovementType } from "@/domain/inventory/types";
 import { InventoryValidationError } from "@/domain/inventory/rules";
 import { useInventory } from "@/hooks/use-inventory";
+import { Permission } from "@/lib/auth/permissions";
+import { useAuth } from "@/providers/auth-provider";
 import { formatDateTime } from "@/lib/format";
 import { queryMovements } from "@/lib/movements-query";
 import type { MovementFormValues } from "@/lib/schemas";
 
 export default function MovimentacoesPage() {
   const { products, movements, createMovement } = useInventory();
+  const { user, can } = useAuth();
   const [productFilter, setProductFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState<MovementType | "">("");
   const [fromDate, setFromDate] = useState("");
@@ -47,7 +50,10 @@ export default function MovimentacoesPage() {
   async function handleSubmit(values: MovementFormValues) {
     setLoading(true);
     try {
-      createMovement(values);
+      createMovement({
+        ...values,
+        responsible: user?.name ?? "Usuário",
+      });
       toast.success("Movimentação registrada com sucesso.");
       setModalOpen(false);
     } catch (e) {
@@ -67,10 +73,15 @@ export default function MovimentacoesPage() {
         title="Histórico de movimentações"
         description="Entradas e saídas com impacto imediato no estoque e no dashboard."
         action={
-          <Button onClick={() => setModalOpen(true)} disabled={products.length === 0}>
-            <Plus className="size-4" />
-            Nova movimentação
-          </Button>
+          can(Permission.MOVEMENTS_WRITE) ? (
+            <Button
+              onClick={() => setModalOpen(true)}
+              disabled={products.length === 0}
+            >
+              <Plus className="size-4" />
+              Nova movimentação
+            </Button>
+          ) : undefined
         }
       />
 

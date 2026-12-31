@@ -14,5 +14,6 @@ export async function resetDatabase() {
   await prisma.stockMovement.deleteMany();
   await prisma.product.deleteMany();
   await prisma.category.deleteMany();
+  await prisma.authSession.deleteMany();
   await prisma.user.deleteMany();
 }

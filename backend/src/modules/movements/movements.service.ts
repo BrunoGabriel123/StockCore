@@ -10,6 +10,7 @@ import {
   assertSufficientStock,
 } from '../../domain/inventory.rules.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import type { AuthenticatedUser } from '../../auth/types/auth-user.js';
 import type { CreateMovementDto } from './dto/create-movement.dto.js';
 import type { ListMovementsQueryDto } from './dto/list-movements-query.dto.js';
 import { MovementsRepository } from './movements.repository.js';
@@ -57,15 +58,15 @@ export class MovementsService {
     };
   }
 
-  async create(dto: CreateMovementDto) {
+  async create(dto: CreateMovementDto, user: AuthenticatedUser) {
     const type = this.movementsRepository.toPrismaType(dto.type);
     return this.applyMovement({
       productId: dto.productId,
       type,
       quantity: dto.quantity,
       reason: dto.reason,
-      responsibleName: dto.responsibleName,
-      performedByUserId: dto.performedByUserId,
+      responsibleName: user.name,
+      performedByUserId: user.id,
     });
   }
 

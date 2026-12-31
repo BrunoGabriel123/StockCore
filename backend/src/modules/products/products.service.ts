@@ -9,6 +9,7 @@ import { getStockSituation } from '../../domain/inventory.rules.js';
 import { CategoriesRepository } from '../categories/categories.repository.js';
 import { MovementsRepository } from '../movements/movements.repository.js';
 import { MovementsService } from '../movements/movements.service.js';
+import type { AuthenticatedUser } from '../../auth/types/auth-user.js';
 import type { CreateProductDto } from './dto/create-product.dto.js';
 import type { ListProductsQueryDto } from './dto/list-products-query.dto.js';
 import type { UpdateProductDto } from './dto/update-product.dto.js';
@@ -79,7 +80,7 @@ export class ProductsService {
     return { data, meta: paginatedMeta(total, page, limit) };
   }
 
-  async create(dto: CreateProductDto) {
+  async create(dto: CreateProductDto, user: AuthenticatedUser) {
     if (dto.unitCost < 0 || dto.minStock < 0) {
       throw new BusinessException('Valores monetários e estoque mínimo não podem ser negativos.');
     }
@@ -109,7 +110,8 @@ export class ProductsService {
         type: MovementType.ENTRADA,
         quantity: dto.initialQuantity,
         reason: 'Estoque inicial',
-        responsibleName: dto.initialResponsibleName ?? 'Sistema',
+        responsibleName: user.name,
+        performedByUserId: user.id,
       });
     }
 

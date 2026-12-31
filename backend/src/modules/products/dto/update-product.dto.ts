@@ -3,11 +3,7 @@ import { IsOptional, IsString, MinLength } from 'class-validator';
 import { CreateProductDto } from './create-product.dto.js';
 
 export class UpdateProductDto extends PartialType(
-  OmitType(CreateProductDto, [
-    'initialQuantity',
-    'initialResponsibleName',
-    'sku',
-  ] as const),
+  OmitType(CreateProductDto, ['initialQuantity', 'sku'] as const),
 ) {
   @IsOptional()
   @IsString()

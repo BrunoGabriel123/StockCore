@@ -38,9 +38,4 @@ export class CreateProductDto {
   @IsInt()
   @Min(0)
   initialQuantity?: number;
-
-  @IsOptional()
-  @IsString()
-  @MinLength(2)
-  initialResponsibleName?: string;
 }

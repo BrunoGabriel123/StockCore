@@ -1,4 +1,10 @@
-import { MovementType, PrismaClient, ProductStatus, UserRole, UserStatus } from '@prisma/client';
+import {
+  MovementType,
+  PrismaClient,
+  ProductStatus,
+  UserRole,
+  UserStatus,
+} from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -11,19 +17,78 @@ const CATEGORIES = [
   { name: 'Outros', description: 'Demais itens' },
 ];
 
-async function main() {
-  const passwordHash = await bcrypt.hash('Dev@12345', 10);
-  const devUser = await prisma.user.upsert({
-    where: { email: 'dev@stockcore.local' },
-    update: {},
-    create: {
-      name: 'Responsável Dev',
-      email: 'dev@stockcore.local',
-      passwordHash,
+async function seedDevUsers() {
+  const allowProd =
+    process.env.SEED_DEV_USERS === 'true' && process.env.NODE_ENV === 'production';
+  if (process.env.NODE_ENV === 'production' && !allowProd) {
+    console.log(
+      'Seed de usuários de desenvolvimento ignorado em produção. Defina SEED_DEV_USERS=true para forçar.',
+    );
+    return null;
+  }
+
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? 'Admin@12345';
+  const operatorPassword = process.env.SEED_OPERATOR_PASSWORD ?? 'Operator@12345';
+  const viewerPassword = process.env.SEED_VIEWER_PASSWORD ?? 'Viewer@12345';
+
+  const users = [
+    {
+      email: 'admin@stockcore.local',
+      name: 'Administrador',
       role: UserRole.ADMIN,
-      status: UserStatus.ACTIVE,
+      password: adminPassword,
     },
+    {
+      email: 'operator@stockcore.local',
+      name: 'Operador',
+      role: UserRole.OPERATOR,
+      password: operatorPassword,
+    },
+    {
+      email: 'viewer@stockcore.local',
+      name: 'Visualizador',
+      role: UserRole.VIEWER,
+      password: viewerPassword,
+    },
+  ] as const;
+
+  for (const u of users) {
+    const passwordHash = await bcrypt.hash(u.password, 12);
+    await prisma.user.upsert({
+      where: { email: u.email },
+      update: {
+        name: u.name,
+        role: u.role,
+        status: UserStatus.ACTIVE,
+        passwordHash,
+      },
+      create: {
+        name: u.name,
+        email: u.email,
+        passwordHash,
+        role: u.role,
+        status: UserStatus.ACTIVE,
+      },
+    });
+  }
+
+  const admin = await prisma.user.findUnique({
+    where: { email: users[0].email },
   });
+  return admin;
+}
+
+async function main() {
+  const devUser = await seedDevUsers();
+  const seedActor =
+    devUser ??
+    (await prisma.user.findFirst({ where: { role: UserRole.ADMIN } }));
+
+  if (!seedActor) {
+    throw new Error(
+      'Nenhum usuário administrador disponível para seeds de catálogo.',
+    );
+  }
 
   for (const cat of CATEGORIES) {
     await prisma.category.upsert({
@@ -127,8 +192,8 @@ async function main() {
               balanceBefore: 0,
               balanceAfter: item.quantity,
               reason: 'Seed: estoque inicial',
-              responsibleName: devUser.name,
-              performedByUserId: devUser.id,
+              responsibleName: seedActor.name,
+              performedByUserId: seedActor.id,
             },
           });
         });

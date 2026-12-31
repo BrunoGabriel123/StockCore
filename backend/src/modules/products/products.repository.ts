@@ -14,8 +14,8 @@ export class ProductsRepository {
   }
 
   findBySku(sku: string) {
-    return this.prisma.product.findUnique({
-      where: { sku },
+    return this.prisma.product.findFirst({
+      where: { sku: { equals: sku, mode: 'insensitive' } },
     });
   }
 

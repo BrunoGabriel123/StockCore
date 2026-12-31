@@ -1,10 +1,11 @@
 "use client";
 
-import { Menu, Moon, Sun } from "lucide-react";
+import { LogOut, Menu, Moon, Sun } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { getPageTitle } from "@/lib/navigation";
+import { useAuth } from "@/providers/auth-provider";
 import { useTheme } from "@/providers/theme-provider";
 
 interface HeaderProps {
@@ -14,6 +15,7 @@ interface HeaderProps {
 export function Header({ onOpenMobileMenu }: HeaderProps) {
   const pathname = usePathname();
   const { theme, toggleTheme, mounted } = useTheme();
+  const { user, logout } = useAuth();
   const title = getPageTitle(pathname);
 
   return (
@@ -35,22 +37,41 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
           <Breadcrumbs pathname={pathname} />
         </div>
       </div>
-      {mounted ? (
+      <div className="flex shrink-0 items-center gap-2">
+        {user ? (
+          <span
+            className="hidden max-w-[12rem] truncate text-sm text-muted sm:inline"
+            title={user.email}
+          >
+            {user.name}
+          </span>
+        ) : null}
         <Button
-          variant="secondary"
+          variant="ghost"
           size="sm"
-          onClick={toggleTheme}
-          aria-label="Alternar tema"
+          onClick={() => void logout()}
+          aria-label="Sair"
+          title="Sair"
         >
-          {theme === "dark" ? (
-            <Sun className="size-4" />
-          ) : (
-            <Moon className="size-4" />
-          )}
+          <LogOut className="size-4" />
         </Button>
-      ) : (
-        <div className="size-9" />
-      )}
+        {mounted ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={toggleTheme}
+            aria-label="Alternar tema"
+          >
+            {theme === "dark" ? (
+              <Sun className="size-4" />
+            ) : (
+              <Moon className="size-4" />
+            )}
+          </Button>
+        ) : (
+          <div className="size-9" />
+        )}
+      </div>
     </header>
   );
 }

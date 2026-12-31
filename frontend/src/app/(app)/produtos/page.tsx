@@ -19,6 +19,8 @@ import { InventoryValidationError } from "@/domain/inventory/rules";
 import type { Product, ProductCategory, StockStatus } from "@/domain/inventory/types";
 import { PRODUCT_CATEGORIES } from "@/domain/inventory/types";
 import { useInventory } from "@/hooks/use-inventory";
+import { Permission } from "@/lib/auth/permissions";
+import { useAuth } from "@/providers/auth-provider";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import {
   paginateItems,
@@ -33,6 +35,8 @@ const PAGE_SIZE = 10;
 
 export default function ProdutosPage() {
   const { products, createProduct, updateProduct, deleteProduct } = useInventory();
+  const { can } = useAuth();
+  const canWriteProducts = can(Permission.PRODUCTS_WRITE);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<ProductCategory | "">("");
   const [statusFilter, setStatusFilter] = useState<StockStatus | "">("");
@@ -123,15 +127,17 @@ export default function ProdutosPage() {
         title="Catálogo de produtos"
         description="Gerencie SKU, estoque e custos com dados sincronizados em todas as telas."
         action={
-          <Button
-            onClick={() => {
-              setEditing(null);
-              setFormOpen(true);
-            }}
-          >
-            <Plus className="size-4" />
-            Novo produto
-          </Button>
+          canWriteProducts ? (
+            <Button
+              onClick={() => {
+                setEditing(null);
+                setFormOpen(true);
+              }}
+            >
+              <Plus className="size-4" />
+              Novo produto
+            </Button>
+          ) : undefined
         }
       />
 
@@ -237,12 +243,16 @@ export default function ProdutosPage() {
                           <Button variant="ghost" size="sm" onClick={() => setViewing(p)} aria-label="Detalhes">
                             <Eye className="size-4" />
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => setEditing(p)} aria-label="Editar">
-                            <Pencil className="size-4" />
-                          </Button>
-                          <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(p)} aria-label="Excluir">
-                            <Trash2 className="size-4 text-danger" />
-                          </Button>
+                          {canWriteProducts ? (
+                            <>
+                              <Button variant="ghost" size="sm" onClick={() => setEditing(p)} aria-label="Editar">
+                                <Pencil className="size-4" />
+                              </Button>
+                              <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(p)} aria-label="Excluir">
+                                <Trash2 className="size-4 text-danger" />
+                              </Button>
+                            </>
+                          ) : null}
                         </div>
                       </td>
                     </tr>

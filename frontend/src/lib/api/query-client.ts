@@ -1,0 +1,29 @@
+import { QueryClient } from "@tanstack/react-query";
+import { ApiError } from "./errors";
+
+export function createQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 15_000,
+        gcTime: 5 * 60_000,
+        refetchOnWindowFocus: true,
+        retry: (failureCount, error) => {
+          if (error instanceof ApiError) {
+            if (
+              error.status === 401 ||
+              error.status === 403 ||
+              error.status === 404
+            ) {
+              return false;
+            }
+          }
+          return failureCount < 2;
+        },
+      },
+      mutations: {
+        retry: false,
+      },
+    },
+  });
+}

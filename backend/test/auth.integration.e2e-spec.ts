@@ -148,6 +148,37 @@ describe('Auth & security (integration)', () => {
     expect(res.body).not.toHaveProperty('passwordHash');
   });
 
+  it('RBAC: visualizador não registra movimentação', async () => {
+    const category = await seedCategory();
+    await seedAuthUser({
+      email: 'view@test.local',
+      name: 'View',
+      role: UserRole.VIEWER,
+    });
+    const { accessToken } = await loginAs(app, 'view@test.local');
+    const product = await getTestPrisma().product.create({
+      data: {
+        name: 'P',
+        sku: 'V-SKU',
+        description: 'd',
+        categoryId: category.id,
+        quantity: 3,
+        minStock: 0,
+        unitCost: 1,
+      },
+    });
+    const res = await request(app.getHttpServer())
+      .post('/api/movements')
+      .set(bearer(accessToken))
+      .send({
+        productId: product.id,
+        type: 'saida',
+        quantity: 1,
+        reason: 'tentativa',
+      });
+    expect(res.status).toBe(403);
+  });
+
   it('RBAC: operador não cria produto', async () => {
     const category = await seedCategory();
     await seedAuthUser({

@@ -26,7 +26,6 @@ export const movementSchema = z.object({
     .number({ error: "Quantidade inválida." })
     .min(1, "Quantidade deve ser maior que zero."),
   reason: z.string().min(2, "Informe o motivo."),
-  responsible: z.string().min(2, "Informe o responsável."),
 });
 
 export type MovementFormValues = z.infer<typeof movementSchema>;

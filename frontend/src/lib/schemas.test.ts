@@ -36,7 +36,6 @@ describe("movementSchema", () => {
       type: "saida",
       quantity: 0,
       reason: "motivo",
-      responsible: "resp",
     });
     expect(result.success).toBe(false);
   });

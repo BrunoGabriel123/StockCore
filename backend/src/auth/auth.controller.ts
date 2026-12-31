@@ -8,6 +8,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ConfigService } from '@nestjs/config';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { ApiTags } from '@nestjs/swagger';
@@ -21,6 +22,7 @@ import { AuthService } from './auth.service.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
 import { LoginDto } from './dto/login.dto.js';
+import { OriginGuard } from './guards/origin.guard.js';
 import type { AuthenticatedUser } from './types/auth-user.js';
 
 @ApiTags('auth')
@@ -50,6 +52,8 @@ export class AuthController {
   }
 
   @Public()
+  @SkipThrottle()
+  @UseGuards(OriginGuard)
   @Post('refresh')
   @HttpCode(200)
   async refresh(
@@ -64,6 +68,8 @@ export class AuthController {
   }
 
   @Public()
+  @SkipThrottle()
+  @UseGuards(OriginGuard)
   @Post('logout')
   @HttpCode(204)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -72,6 +78,7 @@ export class AuthController {
     clearRefreshCookie(res, this.cookieSecure());
   }
 
+  @SkipThrottle()
   @Get('me')
   me(@CurrentUser() user: AuthenticatedUser) {
     return this.authService.me(user);

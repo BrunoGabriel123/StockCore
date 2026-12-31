@@ -2,11 +2,13 @@ import { INestApplication } from '@nestjs/common';
 import { MovementType } from '@prisma/client';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { bearer, seedDefaultAdmin } from './helpers/auth.js';
 import { createTestApp } from './helpers/test-app.js';
 import { getTestPrisma, resetDatabase } from './helpers/db.js';
 
 describe('StockCore API (integration)', () => {
   let app: INestApplication;
+  let authHeader: ReturnType<typeof bearer>;
 
   beforeAll(async () => {
     await getTestPrisma().$connect();
@@ -15,6 +17,8 @@ describe('StockCore API (integration)', () => {
 
   beforeEach(async () => {
     await resetDatabase();
+    const { accessToken } = await seedDefaultAdmin(app);
+    authHeader = bearer(accessToken);
   });
 
   afterAll(async () => {
@@ -38,6 +42,7 @@ describe('StockCore API (integration)', () => {
     const category = await seedCategory();
     const res = await request(app.getHttpServer())
       .post('/api/products')
+      .set(authHeader)
       .send({
         name: 'Produto A',
         sku: 'SKU-A',
@@ -46,7 +51,6 @@ describe('StockCore API (integration)', () => {
         minStock: 2,
         unitCost: 10.5,
         initialQuantity: 5,
-        initialResponsibleName: 'QA',
       });
     expect(res.status).toBe(201);
     expect(res.body.quantity).toBe(5);
@@ -55,6 +59,7 @@ describe('StockCore API (integration)', () => {
     });
     expect(movements).toHaveLength(1);
     expect(movements[0].balanceAfter).toBe(5);
+    expect(movements[0].responsibleName).toBe('E2E Admin');
   });
 
   it('rejeita SKU duplicado', async () => {
@@ -67,11 +72,17 @@ describe('StockCore API (integration)', () => {
       minStock: 0,
       unitCost: 1,
     };
-    await request(app.getHttpServer()).post('/api/products').send(payload);
-    const res = await request(app.getHttpServer()).post('/api/products').send({
-      ...payload,
-      name: 'P2',
-    });
+    await request(app.getHttpServer())
+      .post('/api/products')
+      .set(authHeader)
+      .send(payload);
+    const res = await request(app.getHttpServer())
+      .post('/api/products')
+      .set(authHeader)
+      .send({
+        ...payload,
+        name: 'P2',
+      });
     expect(res.status).toBe(400);
   });
 
@@ -79,6 +90,7 @@ describe('StockCore API (integration)', () => {
     const category = await seedCategory();
     const created = await request(app.getHttpServer())
       .post('/api/products')
+      .set(authHeader)
       .send({
         name: 'Mov',
         sku: 'MOV-1',
@@ -92,16 +104,17 @@ describe('StockCore API (integration)', () => {
 
     const out = await request(app.getHttpServer())
       .post('/api/movements')
+      .set(authHeader)
       .send({
         productId,
         type: 'saida',
         quantity: 3,
         reason: 'Teste saída',
-        responsibleName: 'QA',
       });
     expect(out.status).toBe(201);
     expect(out.body.balanceBefore).toBe(10);
     expect(out.body.balanceAfter).toBe(7);
+    expect(out.body.responsibleName).toBe('E2E Admin');
 
     const product = await getTestPrisma().product.findUnique({ where: { id: productId } });
     expect(product?.quantity).toBe(7);
@@ -111,6 +124,7 @@ describe('StockCore API (integration)', () => {
     const category = await seedCategory();
     const created = await request(app.getHttpServer())
       .post('/api/products')
+      .set(authHeader)
       .send({
         name: 'Low',
         sku: 'LOW-1',
@@ -123,12 +137,12 @@ describe('StockCore API (integration)', () => {
     const productId = created.body.id as string;
     const res = await request(app.getHttpServer())
       .post('/api/movements')
+      .set(authHeader)
       .send({
         productId,
         type: 'saida',
         quantity: 5,
         reason: 'x',
-        responsibleName: 'QA',
       });
     expect(res.status).toBe(400);
     const product = await getTestPrisma().product.findUnique({ where: { id: productId } });
@@ -139,6 +153,7 @@ describe('StockCore API (integration)', () => {
     const category = await seedCategory();
     const created = await request(app.getHttpServer())
       .post('/api/products')
+      .set(authHeader)
       .send({
         name: 'Del',
         sku: 'DEL-1',
@@ -149,7 +164,9 @@ describe('StockCore API (integration)', () => {
         initialQuantity: 1,
       });
     const id = created.body.id as string;
-    const del = await request(app.getHttpServer()).delete(`/api/products/${id}`);
+    const del = await request(app.getHttpServer())
+      .delete(`/api/products/${id}`)
+      .set(authHeader);
     expect(del.status).toBe(200);
     expect(del.body.status).toBe('INACTIVE');
     expect(await getTestPrisma().stockMovement.count({ where: { productId: id } })).toBe(1);
@@ -157,7 +174,7 @@ describe('StockCore API (integration)', () => {
 
   it('dashboard consistente com produtos e movimentações', async () => {
     const category = await seedCategory();
-    await request(app.getHttpServer()).post('/api/products').send({
+    await request(app.getHttpServer()).post('/api/products').set(authHeader).send({
       name: 'Dash',
       sku: 'DASH-1',
       description: 'd',
@@ -166,7 +183,9 @@ describe('StockCore API (integration)', () => {
       unitCost: 10,
       initialQuantity: 3,
     });
-    const summary = await request(app.getHttpServer()).get('/api/dashboard/summary');
+    const summary = await request(app.getHttpServer())
+      .get('/api/dashboard/summary')
+      .set(authHeader);
     expect(summary.status).toBe(200);
     expect(summary.body.totalActiveProducts).toBe(1);
     expect(summary.body.stockValue).toBe(30);
@@ -178,6 +197,7 @@ describe('StockCore API (integration)', () => {
     for (let i = 0; i < 3; i++) {
       await request(app.getHttpServer())
         .post('/api/products')
+        .set(authHeader)
         .send({
           name: `Item ${i}`,
           sku: `PAG-${i}`,
@@ -189,6 +209,7 @@ describe('StockCore API (integration)', () => {
     }
     const res = await request(app.getHttpServer())
       .get('/api/products')
+      .set(authHeader)
       .query({ page: 1, limit: 2, search: 'Item' });
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveLength(2);
@@ -199,6 +220,7 @@ describe('StockCore API (integration)', () => {
     const category = await seedCategory();
     const created = await request(app.getHttpServer())
       .post('/api/products')
+      .set(authHeader)
       .send({
         name: 'Concurrent',
         sku: 'CONC-1',
@@ -210,19 +232,17 @@ describe('StockCore API (integration)', () => {
       });
     const productId = created.body.id as string;
     const results = await Promise.all([
-      request(app.getHttpServer()).post('/api/movements').send({
+      request(app.getHttpServer()).post('/api/movements').set(authHeader).send({
         productId,
         type: 'saida',
         quantity: 3,
         reason: 'c1',
-        responsibleName: 'QA',
       }),
-      request(app.getHttpServer()).post('/api/movements').send({
+      request(app.getHttpServer()).post('/api/movements').set(authHeader).send({
         productId,
         type: 'saida',
         quantity: 3,
         reason: 'c2',
-        responsibleName: 'QA',
       }),
     ]);
     const ok = results.filter((r) => r.status === 201);

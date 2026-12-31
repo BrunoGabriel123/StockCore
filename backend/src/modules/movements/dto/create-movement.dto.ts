@@ -1,4 +1,4 @@
-import { IsIn, IsInt, IsOptional, IsString, IsUUID, Min, MinLength } from 'class-validator';
+import { IsIn, IsInt, IsString, IsUUID, Min, MinLength } from 'class-validator';
 import type { ApiMovementType } from '../../../domain/inventory.rules.js';
 
 export class CreateMovementDto {
@@ -15,12 +15,4 @@ export class CreateMovementDto {
   @IsString()
   @MinLength(2)
   reason!: string;
-
-  @IsString()
-  @MinLength(2)
-  responsibleName!: string;
-
-  @IsOptional()
-  @IsUUID()
-  performedByUserId?: string;
 }

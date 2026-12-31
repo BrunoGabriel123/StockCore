@@ -41,3 +41,13 @@ export async function loginAs(
 export function bearer(token: string) {
   return { Authorization: `Bearer ${token}` };
 }
+
+export async function seedDefaultAdmin(app: INestApplication) {
+  await seedAuthUser({
+    email: 'admin@e2e.local',
+    name: 'E2E Admin',
+    role: UserRole.ADMIN,
+  });
+  const { accessToken } = await loginAs(app, 'admin@e2e.local');
+  return { accessToken, email: 'admin@e2e.local' as const };
+}
