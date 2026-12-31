@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  OPERATOR
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum MovementType {
+  ENTRADA
+  SAIDA
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  name         String
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  role         UserRole   @default(OPERATOR)
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  movements    StockMovement[]
+
+  @@map("users")
+}
+
+model Category {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String    @unique
+  description String?
+  products    Product[]
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("categories")
+}
+
+model Product {
+  id           String         @id @default(uuid()) @db.Uuid
+  name         String
+  sku          String         @unique
+  description  String
+  categoryId   String         @map("category_id") @db.Uuid
+  category     Category       @relation(fields: [categoryId], references: [id])
+  quantity     Int            @default(0)
+  minStock     Int            @default(0) @map("min_stock")
+  unitCost     Decimal        @map("unit_cost") @db.Decimal(12, 2)
+  status       ProductStatus  @default(ACTIVE)
+  stockVersion Int            @default(0) @map("stock_version")
+  movements    StockMovement[]
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  @@index([categoryId])
+  @@index([status])
+  @@map("products")
+}
+
+model StockMovement {
+  id                String       @id @default(uuid()) @db.Uuid
+  productId         String       @map("product_id") @db.Uuid
+  product           Product      @relation(fields: [productId], references: [id])
+  type              MovementType
+  quantity          Int
+  balanceBefore     Int          @map("balance_before")
+  balanceAfter      Int          @map("balance_after")
+  reason            String
+  responsibleName   String       @map("responsible_name")
+  performedByUserId String?      @map("performed_by_user_id") @db.Uuid
+  performedBy       User?        @relation(fields: [performedByUserId], references: [id])
+  createdAt         DateTime     @default(now()) @map("created_at")
+
+  @@index([productId])
+  @@index([createdAt])
+  @@map("stock_movements")
+}

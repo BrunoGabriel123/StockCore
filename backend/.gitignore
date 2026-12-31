@@ -1,6 +1,14 @@
 # Compiled output
 /dist
 /node_modules
+.pg-test
+.pg-dev
+.tmp-pg-test
+.tmp-pg*/
+**/.pg-dev/
+**/.pg-test/
+.certification-validate.log
+.env
 
 # Logs
 logs

@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: stockcore-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: stockcore
+      POSTGRES_PASSWORD: stockcore_dev
+      POSTGRES_DB: stockcore
+    ports:
+      - "5432:5432"
+    volumes:
+      - stockcore_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stockcore -d stockcore"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres_test:
+    image: postgres:16-alpine
+    container_name: stockcore-postgres-test
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: stockcore
+      POSTGRES_PASSWORD: stockcore_test
+      POSTGRES_DB: stockcore_test
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stockcore -d stockcore_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  stockcore_pg_data:

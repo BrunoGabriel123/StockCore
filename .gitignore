@@ -47,3 +47,15 @@ Thumbs.db
 .agents/
 .claude/
 **/.nestjs-skills
+
+# Local PostgreSQL (embedded-postgres / dev)
+.pg-dev/
+.pg-test/
+.tmp-pg*/
+**/.pg-dev/
+**/.pg-test/
+
+# Local tooling / certification logs
+.certification-validate.log
+frontend/.certification-validate.log
+backend/.certification-validate.log
