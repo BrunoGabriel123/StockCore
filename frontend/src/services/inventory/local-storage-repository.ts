@@ -1,7 +1,7 @@
 import { SEED_STATE } from "@/data/seed";
-import { InventoryValidationError } from "@/domain/inventory/rules";
 import {
   applyMovementToProduct,
+  InventoryValidationError,
   validateMovement,
 } from "@/domain/inventory/rules";
 import type { InventoryState, Movement, Product } from "@/domain/inventory/types";

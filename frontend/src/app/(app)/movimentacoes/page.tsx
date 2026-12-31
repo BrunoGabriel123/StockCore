@@ -13,10 +13,11 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import type { MovementType } from "@/domain/inventory/types";
-import { useInventory } from "@/hooks/use-inventory";
-import type { MovementFormValues } from "@/lib/schemas";
-import { formatDateTime } from "@/lib/format";
 import { InventoryValidationError } from "@/domain/inventory/rules";
+import { useInventory } from "@/hooks/use-inventory";
+import { formatDateTime } from "@/lib/format";
+import { queryMovements } from "@/lib/movements-query";
+import type { MovementFormValues } from "@/lib/schemas";
 
 export default function MovimentacoesPage() {
   const { products, movements, createMovement } = useInventory();
@@ -32,28 +33,16 @@ export default function MovimentacoesPage() {
     [products],
   );
 
-  const filtered = useMemo(() => {
-    return movements
-      .filter((m) => {
-        if (productFilter && m.productId !== productFilter) return false;
-        if (typeFilter && m.type !== typeFilter) return false;
-        if (fromDate) {
-          const from = new Date(fromDate);
-          from.setHours(0, 0, 0, 0);
-          if (new Date(m.createdAt) < from) return false;
-        }
-        if (toDate) {
-          const to = new Date(toDate);
-          to.setHours(23, 59, 59, 999);
-          if (new Date(m.createdAt) > to) return false;
-        }
-        return true;
-      })
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      );
-  }, [movements, productFilter, typeFilter, fromDate, toDate]);
+  const filtered = useMemo(
+    () =>
+      queryMovements(movements, {
+        productId: productFilter,
+        type: typeFilter,
+        fromDate,
+        toDate,
+      }),
+    [movements, productFilter, typeFilter, fromDate, toDate],
+  );
 
   async function handleSubmit(values: MovementFormValues) {
     setLoading(true);

@@ -15,15 +15,19 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
-import { getStockStatus, InventoryValidationError } from "@/domain/inventory/rules";
+import { InventoryValidationError } from "@/domain/inventory/rules";
 import type { Product, ProductCategory, StockStatus } from "@/domain/inventory/types";
 import { PRODUCT_CATEGORIES } from "@/domain/inventory/types";
 import { useInventory } from "@/hooks/use-inventory";
-import type { ProductFormValues } from "@/lib/schemas";
 import { formatCurrency, formatDateTime } from "@/lib/format";
-
-type SortKey = "name" | "sku" | "quantity" | "unitCost" | "updatedAt";
-type SortDir = "asc" | "desc";
+import {
+  paginateItems,
+  queryProducts,
+  totalPages,
+  type ProductSortKey,
+  type SortDirection,
+} from "@/lib/products-query";
+import type { ProductFormValues } from "@/lib/schemas";
 
 const PAGE_SIZE = 10;
 
@@ -32,8 +36,8 @@ export default function ProdutosPage() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<ProductCategory | "">("");
   const [statusFilter, setStatusFilter] = useState<StockStatus | "">("");
-  const [sortKey, setSortKey] = useState<SortKey>("name");
-  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [sortKey, setSortKey] = useState<ProductSortKey>("name");
+  const [sortDir, setSortDir] = useState<SortDirection>("asc");
   const [page, setPage] = useState(1);
 
   const [formOpen, setFormOpen] = useState(false);
@@ -42,38 +46,22 @@ export default function ProdutosPage() {
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    let list = [...products];
-    if (q) {
-      list = list.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.sku.toLowerCase().includes(q),
-      );
-    }
-    if (category) list = list.filter((p) => p.category === category);
-    if (statusFilter) {
-      list = list.filter(
-        (p) => getStockStatus(p.quantity, p.minStock) === statusFilter,
-      );
-    }
-    list.sort((a, b) => {
-      const av = a[sortKey];
-      const bv = b[sortKey];
-      const cmp =
-        typeof av === "string" && typeof bv === "string"
-          ? av.localeCompare(bv, "pt-BR")
-          : Number(av) - Number(bv);
-      return sortDir === "asc" ? cmp : -cmp;
-    });
-    return list;
-  }, [products, search, category, statusFilter, sortKey, sortDir]);
+  const filtered = useMemo(
+    () =>
+      queryProducts(products, {
+        search,
+        category,
+        status: statusFilter,
+        sortKey,
+        sortDir,
+      }),
+    [products, search, category, statusFilter, sortKey, sortDir],
+  );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pageCount = totalPages(filtered.length, PAGE_SIZE);
+  const paginated = paginateItems(filtered, page, PAGE_SIZE);
 
-  function toggleSort(key: SortKey) {
+  function toggleSort(key: ProductSortKey) {
     if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     else {
       setSortKey(key);
@@ -126,7 +114,7 @@ export default function ProdutosPage() {
     }
   }
 
-  const sortIndicator = (key: SortKey) =>
+  const sortIndicator = (key: ProductSortKey) =>
     sortKey === key ? (sortDir === "asc" ? " ↑" : " ↓") : "";
 
   return (
@@ -266,7 +254,7 @@ export default function ProdutosPage() {
 
           <Pagination
             page={page}
-            totalPages={totalPages}
+            totalPages={pageCount}
             onPageChange={setPage}
           />
         </CardContent>
