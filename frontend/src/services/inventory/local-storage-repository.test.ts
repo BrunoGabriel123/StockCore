@@ -6,7 +6,6 @@ import { LocalStorageInventoryRepository } from "./local-storage-repository";
 let idCounter = 0;
 
 beforeEach(() => {
-  localStorage.clear();
   idCounter = 0;
   vi.stubGlobal("crypto", {
     randomUUID: () => {
