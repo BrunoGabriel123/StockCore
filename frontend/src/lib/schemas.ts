@@ -1,0 +1,32 @@
+import { z } from "zod";
+import { PRODUCT_CATEGORIES } from "@/domain/inventory/types";
+
+export const productSchema = z.object({
+  name: z.string().min(2, "Informe o nome do produto."),
+  sku: z.string().min(2, "Informe o SKU."),
+  description: z.string().min(1, "Informe a descrição."),
+  category: z.enum(PRODUCT_CATEGORIES),
+  quantity: z
+    .number({ error: "Quantidade inválida." })
+    .min(0, "Quantidade inválida."),
+  minStock: z
+    .number({ error: "Estoque mínimo inválido." })
+    .min(0, "Estoque mínimo inválido."),
+  unitCost: z
+    .number({ error: "Custo unitário inválido." })
+    .min(0, "Custo unitário inválido."),
+});
+
+export type ProductFormValues = z.infer<typeof productSchema>;
+
+export const movementSchema = z.object({
+  productId: z.string().min(1, "Selecione um produto."),
+  type: z.enum(["entrada", "saida"]),
+  quantity: z
+    .number({ error: "Quantidade inválida." })
+    .min(1, "Quantidade deve ser maior que zero."),
+  reason: z.string().min(2, "Informe o motivo."),
+  responsible: z.string().min(2, "Informe o responsável."),
+});
+
+export type MovementFormValues = z.infer<typeof movementSchema>;
