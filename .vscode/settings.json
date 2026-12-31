@@ -1,0 +1,31 @@
+{
+  "explorer.excludeGitIgnore": true,
+  "search.useIgnoreFiles": true,
+  "search.useGlobalIgnoreFiles": true,
+  "git.autorefresh": true,
+  "git.openRepositoryInParentFolders": "never",
+  "files.exclude": {
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/dist": true,
+    "**/coverage": true,
+    "**/.agents": true,
+    "**/.claude": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/dist": true,
+    "**/coverage": true,
+    "**/.agents": true,
+    "**/.claude": true
+  },
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/.next/**": true,
+    "**/dist/**": true,
+    "**/coverage/**": true,
+    "**/.agents/**": true,
+    "**/.claude/**": true
+  }
+}
