@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { productFixture, movementFixture } from "@/lib/test-fixtures";
 import {
   applyMovementToProduct,
   computeDashboardMetrics,
@@ -6,19 +7,15 @@ import {
   InventoryValidationError,
   validateMovement,
 } from "./rules";
-import type { Movement, Product } from "./types";
 
-const baseProduct: Product = {
+const baseProduct = productFixture({
   id: "p1",
   name: "Item",
   sku: "SKU-1",
   description: "Desc",
   category: "Outros",
-  quantity: 10,
-  minStock: 5,
-  unitCost: 100,
-  updatedAt: "2026-01-01T10:00:00.000Z",
-};
+  categoryId: "c-outros",
+});
 
 describe("getStockStatus", () => {
   it("classifica esgotado, baixo e normal", () => {
@@ -57,38 +54,38 @@ describe("applyMovementToProduct", () => {
 
 describe("computeDashboardMetrics", () => {
   const reference = new Date("2026-12-15T12:00:00.000Z");
-  const products: Product[] = [
+  const products = [
     baseProduct,
-    { ...baseProduct, id: "p2", quantity: 0, minStock: 2, unitCost: 50 },
+    productFixture({
+      ...baseProduct,
+      id: "p2",
+      quantity: 0,
+      minStock: 2,
+      unitCost: 50,
+    }),
   ];
-  const movements: Movement[] = [
-    {
+  const movements = [
+    movementFixture({
       id: "m1",
       productId: "p1",
       type: "entrada",
       quantity: 3,
-      reason: "r",
-      responsible: "a",
       createdAt: "2026-12-10T10:00:00.000Z",
-    },
-    {
+    }),
+    movementFixture({
       id: "m2",
       productId: "p1",
       type: "saida",
       quantity: 1,
-      reason: "r",
-      responsible: "a",
       createdAt: "2026-12-20T10:00:00.000Z",
-    },
-    {
+    }),
+    movementFixture({
       id: "m3",
       productId: "p1",
       type: "entrada",
       quantity: 1,
-      reason: "r",
-      responsible: "a",
       createdAt: "2025-11-01T10:00:00.000Z",
-    },
+    }),
   ];
 
   it("calcula KPIs e séries a partir do estado", () => {

@@ -40,10 +40,10 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
       <div className="flex shrink-0 items-center gap-2">
         {user ? (
           <span
-            className="hidden max-w-[12rem] truncate text-sm text-muted sm:inline"
+            className="hidden max-w-[16rem] truncate text-sm text-muted sm:inline"
             title={user.email}
           >
-            {user.name}
+            {user.name} · {user.role}
           </span>
         ) : null}
         <Button

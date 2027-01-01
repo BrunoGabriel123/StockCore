@@ -246,9 +246,10 @@ describe('StockCore API (integration)', () => {
       }),
     ]);
     const ok = results.filter((r) => r.status === 201);
-    const fail = results.filter((r) => r.status !== 201);
+    const fail = results.filter((r) => r.status === 400 || r.status === 409);
     expect(ok.length).toBe(1);
     expect(fail.length).toBe(1);
+    expect(results.every((r) => r.status !== 500)).toBe(true);
     const product = await getTestPrisma().product.findUnique({ where: { id: productId } });
     expect(product?.quantity).toBe(2);
     const movements = await getTestPrisma().stockMovement.findMany({ where: { productId } });

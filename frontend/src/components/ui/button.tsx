@@ -37,6 +37,7 @@ export function Button({
   return (
     <button
       type="button"
+      {...props}
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none",
         variants[variant],
@@ -44,7 +45,6 @@ export function Button({
         className,
       )}
       disabled={disabled || isLoading}
-      {...props}
     >
       {isLoading ? (
         <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />

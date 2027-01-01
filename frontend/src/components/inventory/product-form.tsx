@@ -7,24 +7,28 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { PRODUCT_CATEGORIES } from "@/domain/inventory/types";
 import type { Product } from "@/domain/inventory/types";
+import type { Category } from "@/services/categories/categories.service";
 import { productSchema, type ProductFormValues } from "@/lib/schemas";
 
 interface ProductFormProps {
+  categories: Category[];
   defaultValues?: Partial<Product>;
   onSubmit: (values: ProductFormValues) => void | Promise<void>;
   onCancel: () => void;
   submitLabel: string;
   isLoading?: boolean;
+  mode?: "create" | "edit";
 }
 
 export function ProductForm({
+  categories,
   defaultValues,
   onSubmit,
   onCancel,
   submitLabel,
   isLoading,
+  mode = "create",
 }: ProductFormProps) {
   const {
     register,
@@ -36,15 +40,15 @@ export function ProductForm({
       name: defaultValues?.name ?? "",
       sku: defaultValues?.sku ?? "",
       description: defaultValues?.description ?? "",
-      category: defaultValues?.category ?? "Outros",
-      quantity: defaultValues?.quantity ?? 0,
+      categoryId: defaultValues?.categoryId ?? categories[0]?.id ?? "",
+      initialQuantity: defaultValues?.quantity ?? 0,
       minStock: defaultValues?.minStock ?? 0,
       unitCost: defaultValues?.unitCost ?? 0,
     },
   });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="name">Nome</Label>
@@ -61,14 +65,17 @@ export function ProductForm({
           ) : null}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="category">Categoria</Label>
-          <Select id="category" {...register("category")}>
-            {PRODUCT_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
+          <Label htmlFor="categoryId">Categoria</Label>
+          <Select id="categoryId" {...register("categoryId")}>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
               </option>
             ))}
           </Select>
+          {errors.categoryId ? (
+            <p className="text-xs text-danger">{errors.categoryId.message}</p>
+          ) : null}
         </div>
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="description">Descrição</Label>
@@ -77,19 +84,40 @@ export function ProductForm({
             <p className="text-xs text-danger">{errors.description.message}</p>
           ) : null}
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="quantity">Quantidade</Label>
-          <Input
-            id="quantity"
-            type="number"
-            min={0}
-            step={1}
-            {...register("quantity", { valueAsNumber: true })}
-          />
-          {errors.quantity ? (
-            <p className="text-xs text-danger">{errors.quantity.message}</p>
-          ) : null}
-        </div>
+        {mode === "create" ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="initialQuantity">Estoque inicial</Label>
+            <Input
+              id="initialQuantity"
+              type="number"
+              min={0}
+              step={1}
+              {...register("initialQuantity", { valueAsNumber: true })}
+            />
+            <p className="text-xs text-muted">
+              Registrado como movimentação de entrada.
+            </p>
+            {errors.initialQuantity ? (
+              <p className="text-xs text-danger">
+                {errors.initialQuantity.message}
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <Label htmlFor="quantity">Saldo atual</Label>
+            <Input
+              id="quantity"
+              type="number"
+              value={defaultValues?.quantity ?? 0}
+              disabled
+              readOnly
+            />
+            <p className="text-xs text-muted">
+              O saldo só é alterado por movimentações.
+            </p>
+          </div>
+        )}
         <div className="space-y-1.5">
           <Label htmlFor="minStock">Estoque mínimo</Label>
           <Input

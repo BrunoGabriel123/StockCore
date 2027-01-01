@@ -213,7 +213,7 @@ describe('Auth & security (integration)', () => {
       .post('/api/products')
       .set(bearer(accessToken))
       .send({
-        name: 'P',
+        name: 'Produto P',
         sku: 'SKU-P',
         description: 'd',
         categoryId: category.id,

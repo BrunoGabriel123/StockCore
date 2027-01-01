@@ -12,6 +12,7 @@ import { movementSchema, type MovementFormValues } from "@/lib/schemas";
 
 interface MovementFormProps {
   products: Product[];
+  responsibleName?: string;
   onSubmit: (values: MovementFormValues) => void | Promise<void>;
   onCancel: () => void;
   isLoading?: boolean;
@@ -19,6 +20,7 @@ interface MovementFormProps {
 
 export function MovementForm({
   products,
+  responsibleName,
   onSubmit,
   onCancel,
   isLoading,
@@ -42,7 +44,7 @@ export function MovementForm({
   const selected = products.find((p) => p.id === productId);
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div className="space-y-1.5">
         <Label htmlFor="productId">Produto</Label>
         <Select id="productId" {...register("productId")}>
@@ -80,6 +82,18 @@ export function MovementForm({
         </div>
       </div>
       <div className="space-y-1.5">
+        <Label htmlFor="responsible">Responsável</Label>
+        <Input
+          id="responsible"
+          value={responsibleName ?? ""}
+          readOnly
+          disabled
+        />
+        <p className="text-xs text-muted">
+          Identificado automaticamente pelo usuário autenticado.
+        </p>
+      </div>
+      <div className="space-y-1.5">
         <Label htmlFor="reason">Motivo</Label>
         <Textarea id="reason" {...register("reason")} />
         {errors.reason ? (
@@ -90,7 +104,7 @@ export function MovementForm({
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="submit" isLoading={isLoading}>
+        <Button type="submit" isLoading={isLoading} disabled={isLoading}>
           Registrar movimentação
         </Button>
       </div>

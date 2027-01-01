@@ -12,8 +12,8 @@ export class ListProductsQueryDto extends PaginationQueryDto {
   stockSituation?: StockSituation;
 
   @IsOptional()
-  @IsIn(['ACTIVE', 'INACTIVE'])
-  status?: 'ACTIVE' | 'INACTIVE';
+  @IsIn(['ACTIVE', 'INACTIVE', 'ALL'])
+  status?: 'ACTIVE' | 'INACTIVE' | 'ALL';
 
   @IsOptional()
   @IsIn([

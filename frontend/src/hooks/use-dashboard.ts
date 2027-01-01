@@ -8,5 +8,7 @@ export function useDashboard() {
   return useQuery({
     queryKey: queryKeys.dashboard.summary(),
     queryFn: ({ signal }) => getDashboardSummary(signal),
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 }

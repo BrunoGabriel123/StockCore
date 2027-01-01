@@ -1,42 +1,34 @@
-export const PRODUCT_CATEGORIES = [
-  "Eletrônicos",
-  "Alimentos",
-  "Limpeza",
-  "Vestuário",
-  "Outros",
-] as const;
-
-export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
-
 export type MovementType = "entrada" | "saida";
 
 export type StockStatus = "normal" | "baixo" | "esgotado";
+
+export type ProductStatus = "ACTIVE" | "INACTIVE";
 
 export interface Product {
   id: string;
   name: string;
   sku: string;
   description: string;
-  category: ProductCategory;
+  category: string;
+  categoryId: string;
   quantity: number;
   minStock: number;
   unitCost: number;
+  status: ProductStatus;
   updatedAt: string;
 }
 
 export interface Movement {
   id: string;
   productId: string;
+  productName?: string;
   type: MovementType;
   quantity: number;
   reason: string;
   responsible: string;
   createdAt: string;
-}
-
-export interface InventoryState {
-  products: Product[];
-  movements: Movement[];
+  balanceBefore: number;
+  balanceAfter: number;
 }
 
 export interface DashboardMetrics {

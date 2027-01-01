@@ -32,9 +32,10 @@ export class DashboardService {
       include: { product: { include: { category: true } } },
     });
 
-    const stockValue = products.reduce(
-      (sum, p) => sum + p.quantity * Number(p.unitCost),
-      0,
+    const stockValue = Number(
+      products
+        .reduce((sum, p) => sum + p.quantity * Number(p.unitCost), 0)
+        .toFixed(2),
     );
 
     let lowStockCount = 0;

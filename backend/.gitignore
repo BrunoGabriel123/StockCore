@@ -3,6 +3,7 @@
 /node_modules
 .pg-test
 .pg-dev
+.pg-playwright-*
 .tmp-pg-test
 .tmp-pg*/
 **/.pg-dev/

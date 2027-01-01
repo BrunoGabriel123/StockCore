@@ -1,18 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { Movement } from "@/domain/inventory/types";
+import { movementFixture } from "./test-fixtures";
 import { queryMovements } from "./movements-query";
 
-const movements: Movement[] = [
-  {
-    id: "m1",
-    productId: "p1",
-    type: "entrada",
-    quantity: 1,
-    reason: "a",
-    responsible: "x",
-    createdAt: "2026-12-01T10:00:00.000Z",
-  },
-  {
+const movements = [
+  movementFixture(),
+  movementFixture({
     id: "m2",
     productId: "p2",
     type: "saida",
@@ -20,8 +12,10 @@ const movements: Movement[] = [
     reason: "b",
     responsible: "y",
     createdAt: "2026-12-20T10:00:00.000Z",
-  },
-  {
+    balanceBefore: 5,
+    balanceAfter: 3,
+  }),
+  movementFixture({
     id: "m3",
     productId: "p1",
     type: "saida",
@@ -29,7 +23,9 @@ const movements: Movement[] = [
     reason: "c",
     responsible: "z",
     createdAt: "2026-11-15T10:00:00.000Z",
-  },
+    balanceBefore: 2,
+    balanceAfter: 1,
+  }),
 ];
 
 describe("queryMovements", () => {

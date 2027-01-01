@@ -51,10 +51,22 @@ export async function parseApiError(res: Response): Promise<ApiError> {
   );
 }
 
+function mergeSignals(
+  userSignal: AbortSignal | null | undefined,
+): AbortSignal {
+  const timeout = AbortSignal.timeout(20_000);
+  if (!userSignal) return timeout;
+  return AbortSignal.any([userSignal, timeout]);
+}
+
 async function rawFetch(url: string, options: FetchOptions): Promise<Response> {
+  const signal = mergeSignals(options.signal);
   try {
-    return await fetch(url, options);
-  } catch {
+    return await fetch(url, { ...options, signal });
+  } catch (error) {
+    if (options.signal?.aborted) {
+      throw error;
+    }
     throw new ApiError(
       defaultMessageForStatus(0),
       0,

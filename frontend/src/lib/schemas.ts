@@ -1,12 +1,11 @@
 import { z } from "zod";
-import { PRODUCT_CATEGORIES } from "@/domain/inventory/types";
 
 export const productSchema = z.object({
   name: z.string().min(2, "Informe o nome do produto."),
   sku: z.string().min(2, "Informe o SKU."),
   description: z.string().min(1, "Informe a descrição."),
-  category: z.enum(PRODUCT_CATEGORIES),
-  quantity: z
+  categoryId: z.string().min(1, "Selecione a categoria."),
+  initialQuantity: z
     .number({ error: "Quantidade inválida." })
     .min(0, "Quantidade inválida."),
   minStock: z
@@ -29,3 +28,10 @@ export const movementSchema = z.object({
 });
 
 export type MovementFormValues = z.infer<typeof movementSchema>;
+
+export const categorySchema = z.object({
+  name: z.string().min(2, "Informe o nome da categoria."),
+  description: z.string().optional(),
+});
+
+export type CategoryFormValues = z.infer<typeof categorySchema>;

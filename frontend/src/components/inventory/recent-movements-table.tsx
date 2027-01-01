@@ -1,4 +1,4 @@
-import type { Movement, Product } from "@/domain/inventory/types";
+import type { Movement } from "@/domain/inventory/types";
 import { formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,13 +6,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 
 export function RecentMovementsTable({
   movements,
-  products,
 }: {
   movements: Movement[];
-  products: Product[];
 }) {
-  const byId = new Map(products.map((p) => [p.id, p]));
-
   return (
     <Card>
       <CardHeader>
@@ -36,7 +32,7 @@ export function RecentMovementsTable({
               {movements.map((m) => (
                 <tr key={m.id} className="border-b border-border/60 last:border-0">
                   <td className="py-2.5 text-muted">{formatDateTime(m.createdAt)}</td>
-                  <td className="py-2.5">{byId.get(m.productId)?.name ?? "—"}</td>
+                  <td className="py-2.5">{m.productName ?? "—"}</td>
                   <td className="py-2.5">
                     <Badge variant={m.type === "entrada" ? "success" : "warning"}>
                       {m.type === "entrada" ? "Entrada" : "Saída"}

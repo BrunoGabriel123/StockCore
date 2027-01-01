@@ -20,7 +20,7 @@ export function Breadcrumbs({ pathname }: { pathname: string }) {
   return (
     <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-sm text-muted">
       {items.map((item, i) => (
-        <span key={item.href} className="flex items-center gap-1">
+        <span key={`${item.href}-${item.label}`} className="flex items-center gap-1">
           {i > 0 ? <ChevronRight className="size-3.5" /> : null}
           {i === items.length - 1 ? (
             <span className="text-foreground">{item.label}</span>

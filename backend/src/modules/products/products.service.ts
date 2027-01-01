@@ -39,8 +39,11 @@ export class ProductsService {
     const sortOrder = query.sortOrder ?? 'asc';
 
     const where: Prisma.ProductWhereInput = {};
-    if (query.status) where.status = query.status;
-    else where.status = ProductStatus.ACTIVE;
+    if (query.status === 'ACTIVE' || query.status === 'INACTIVE') {
+      where.status = query.status;
+    } else if (query.status !== 'ALL') {
+      where.status = ProductStatus.ACTIVE;
+    }
 
     if (query.categoryId) where.categoryId = query.categoryId;
     if (query.search?.trim()) {
@@ -105,14 +108,19 @@ export class ProductsService {
     });
 
     if (dto.initialQuantity && dto.initialQuantity > 0) {
-      await this.movementsService.applyMovement({
-        productId: product.id,
-        type: MovementType.ENTRADA,
-        quantity: dto.initialQuantity,
-        reason: 'Estoque inicial',
-        responsibleName: user.name,
-        performedByUserId: user.id,
-      });
+      try {
+        await this.movementsService.applyMovement({
+          productId: product.id,
+          type: MovementType.ENTRADA,
+          quantity: dto.initialQuantity,
+          reason: 'Estoque inicial',
+          responsibleName: user.name,
+          performedByUserId: user.id,
+        });
+      } catch (error) {
+        await this.productsRepository.delete(product.id);
+        throw error;
+      }
     }
 
     return this.getById(product.id);

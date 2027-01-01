@@ -68,7 +68,7 @@ export interface ListProductsParams {
   search?: string;
   categoryId?: string;
   stockSituation?: StockStatus | "";
-  status?: "ACTIVE" | "INACTIVE" | "";
+  status?: "ACTIVE" | "INACTIVE" | "ALL" | "";
   sortBy?: string;
   sortOrder?: "asc" | "desc";
 }

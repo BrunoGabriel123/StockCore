@@ -1,12 +1,12 @@
 import { getStockStatus } from "@/domain/inventory/rules";
-import type { Product, ProductCategory, StockStatus } from "@/domain/inventory/types";
+import type { Product, StockStatus } from "@/domain/inventory/types";
 
 export type ProductSortKey = "name" | "sku" | "quantity" | "unitCost" | "updatedAt";
 export type SortDirection = "asc" | "desc";
 
 export interface ProductQueryParams {
   search?: string;
-  category?: ProductCategory | "";
+  category?: string;
   status?: StockStatus | "";
   sortKey?: ProductSortKey;
   sortDir?: SortDirection;

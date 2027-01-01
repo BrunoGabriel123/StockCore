@@ -1,5 +1,8 @@
 "use client";
 
+/* eslint-disable react-hooks/refs, react-hooks/immutability -- timers e callbacks de sessão estáveis via refs. */
+
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import {
   createContext,
@@ -20,6 +23,7 @@ import {
   loginRequest,
   logoutRequest,
   meRequest,
+  onUnauthorized,
   refreshAccessToken,
 } from "@/services/auth/api";
 
@@ -41,15 +45,24 @@ const DEFAULT_ACCESS_TTL = 900;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<AuthUser | null>(null);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const routerRef = useRef(router);
   routerRef.current = router;
 
-  const planRefreshRef = useRef<(expiresInSeconds: number) => void>(() => {});
+  const resetSession = useCallback(() => {
+    clearAccessToken();
+    queryClient.clear();
+    setUser(null);
+    setStatus("unauthenticated");
+  }, [queryClient]);
 
-  planRefreshRef.current = (expiresInSeconds: number) => {
+  const resetSessionRef = useRef(resetSession);
+  resetSessionRef.current = resetSession;
+
+  const scheduleRefresh = useCallback((expiresInSeconds: number) => {
     if (refreshTimerRef.current) {
       clearTimeout(refreshTimerRef.current);
     }
@@ -60,26 +73,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshTimerRef.current = setTimeout(() => {
       void refreshAccessToken().then(async (token) => {
         if (!token) {
-          setUser(null);
-          setStatus("unauthenticated");
+          resetSessionRef.current();
           routerRef.current.replace("/login");
           return;
         }
         try {
           const me = await meRequest();
           setUser(me);
-          planRefreshRef.current(expiresInSeconds);
+          scheduleRefresh(expiresInSeconds);
         } catch {
-          setUser(null);
-          setStatus("unauthenticated");
+          resetSessionRef.current();
           routerRef.current.replace("/login");
         }
       });
     }, delayMs);
-  };
+  }, []);
 
-  const scheduleRefresh = useCallback((expiresInSeconds: number) => {
-    planRefreshRef.current(expiresInSeconds);
+  useEffect(() => {
+    onUnauthorized(() => {
+      resetSessionRef.current();
+      routerRef.current.replace("/login");
+    });
+    return () => onUnauthorized(null);
   }, []);
 
   useEffect(() => {
@@ -100,14 +115,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         scheduleRefresh(DEFAULT_ACCESS_TTL);
       } catch {
         if (!active) return;
-        clearAccessToken();
-        setUser(null);
-        setStatus("unauthenticated");
+        resetSessionRef.current();
       }
     }
 
     void loadSession();
-
     return () => {
       active = false;
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
@@ -117,32 +129,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(
     async (email: string, password: string) => {
       const session = await loginRequest(email, password);
+      queryClient.clear();
       setUser(session.user);
       setStatus("authenticated");
       scheduleRefresh(session.expiresIn);
     },
-    [scheduleRefresh],
+    [queryClient, scheduleRefresh],
   );
 
   const logout = useCallback(async () => {
     await logoutRequest();
-    setUser(null);
-    setStatus("unauthenticated");
+    resetSession();
     routerRef.current.replace("/login");
-  }, []);
+  }, [resetSession]);
 
   const refreshSession = useCallback(async () => {
     const token = await refreshAccessToken();
     if (!token) {
-      setUser(null);
-      setStatus("unauthenticated");
+      resetSession();
       return false;
     }
     const me = await meRequest();
     setUser(me);
     setStatus("authenticated");
     return true;
-  }, []);
+  }, [resetSession]);
 
   const can = useCallback(
     (permission: PermissionKey) => {

@@ -84,73 +84,103 @@ export class MovementsService {
       throw new BusinessException((error as Error).message);
     }
 
-    return this.prisma.$transaction(
-      async (tx) => {
-        const product = await tx.product.findUnique({
-          where: { id: params.productId },
-        });
-        if (!product) {
-          throw new NotFoundException('Produto não encontrado.');
-        }
-        if (product.status !== ProductStatus.ACTIVE) {
-          throw new BusinessException(
-            'Movimentação não permitida para produto inativo.',
-          );
-        }
+    const maxAttempts = 4;
+    let lastConflict: unknown;
 
-        const balanceBefore = product.quantity;
-        let balanceAfter = balanceBefore;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        return await this.prisma.$transaction(
+          async (tx) => {
+            const product = await tx.product.findUnique({
+              where: { id: params.productId },
+            });
+            if (!product) {
+              throw new NotFoundException('Produto não encontrado.');
+            }
+            if (product.status !== ProductStatus.ACTIVE) {
+              throw new BusinessException(
+                'Movimentação não permitida para produto inativo.',
+              );
+            }
 
-        if (params.type === MovementType.ENTRADA) {
-          balanceAfter = balanceBefore + params.quantity;
-        } else {
-          try {
-            assertSufficientStock(balanceBefore, params.quantity);
-          } catch (error) {
-            throw new BusinessException((error as Error).message);
+            const balanceBefore = product.quantity;
+            let balanceAfter = balanceBefore;
+
+            if (params.type === MovementType.ENTRADA) {
+              balanceAfter = balanceBefore + params.quantity;
+            } else {
+              try {
+                assertSufficientStock(balanceBefore, params.quantity);
+              } catch (error) {
+                throw new BusinessException((error as Error).message);
+              }
+              balanceAfter = balanceBefore - params.quantity;
+            }
+
+            const updateResult = await tx.product.updateMany({
+              where: {
+                id: product.id,
+                stockVersion: product.stockVersion,
+                status: ProductStatus.ACTIVE,
+                ...(params.type === MovementType.SAIDA
+                  ? { quantity: { gte: params.quantity } }
+                  : {}),
+              },
+              data: {
+                quantity: balanceAfter,
+                stockVersion: { increment: 1 },
+              },
+            });
+
+            if (updateResult.count !== 1) {
+              throw new BusinessException(
+                'Conflito de concorrência ou estoque insuficiente. Tente novamente.',
+                HttpStatus.CONFLICT,
+              );
+            }
+
+            const movement = await tx.stockMovement.create({
+              data: {
+                productId: product.id,
+                type: params.type,
+                quantity: params.quantity,
+                balanceBefore,
+                balanceAfter,
+                reason: params.reason,
+                responsibleName: params.responsibleName,
+                performedByUserId: params.performedByUserId ?? null,
+              },
+              include: { product: { include: { category: true } } },
+            });
+
+            return movement;
+          },
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
+      } catch (error) {
+        if (!this.isSerializationConflict(error) || attempt === maxAttempts) {
+          if (this.isSerializationConflict(error)) {
+            throw new BusinessException(
+              'Conflito de concorrência ou estoque insuficiente. Tente novamente.',
+              HttpStatus.CONFLICT,
+            );
           }
-          balanceAfter = balanceBefore - params.quantity;
+          throw error;
         }
+        lastConflict = error;
+      }
+    }
 
-        const updateResult = await tx.product.updateMany({
-          where: {
-            id: product.id,
-            stockVersion: product.stockVersion,
-            status: ProductStatus.ACTIVE,
-            ...(params.type === MovementType.SAIDA
-              ? { quantity: { gte: params.quantity } }
-              : {}),
-          },
-          data: {
-            quantity: balanceAfter,
-            stockVersion: { increment: 1 },
-          },
-        });
+    throw lastConflict;
+  }
 
-        if (updateResult.count !== 1) {
-          throw new BusinessException(
-            'Conflito de concorrência ou estoque insuficiente. Tente novamente.',
-            HttpStatus.CONFLICT,
-          );
-        }
-
-        const movement = await tx.stockMovement.create({
-          data: {
-            productId: product.id,
-            type: params.type,
-            quantity: params.quantity,
-            balanceBefore,
-            balanceAfter,
-            reason: params.reason,
-            responsibleName: params.responsibleName,
-            performedByUserId: params.performedByUserId ?? null,
-          },
-          include: { product: { include: { category: true } } },
-        });
-
-        return movement;
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+  private isSerializationConflict(error: unknown): boolean {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      return error.code === 'P2034';
+    }
+    return (
+      error instanceof Error &&
+      error.message.includes('write conflict or a deadlock')
     );
   }
 }

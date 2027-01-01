@@ -54,6 +54,8 @@ Thumbs.db
 .tmp-pg*/
 **/.pg-dev/
 **/.pg-test/
+**/.pg-playwright/
+**/.pg-playwright-*/
 
 # Local tooling / certification logs
 .certification-validate.log

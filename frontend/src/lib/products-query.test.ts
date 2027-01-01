@@ -1,41 +1,29 @@
 import { describe, expect, it } from "vitest";
-import type { Product } from "@/domain/inventory/types";
+import { productFixture } from "./test-fixtures";
 import { paginateItems, queryProducts, totalPages } from "./products-query";
 
-const products: Product[] = [
-  {
-    id: "1",
-    name: "Alpha",
-    sku: "A-1",
-    description: "",
-    category: "Eletrônicos",
-    quantity: 10,
-    minStock: 5,
-    unitCost: 100,
-    updatedAt: "2026-01-01T00:00:00.000Z",
-  },
-  {
+const products = [
+  productFixture(),
+  productFixture({
     id: "2",
     name: "Beta",
     sku: "B-2",
-    description: "",
     category: "Alimentos",
+    categoryId: "c2",
     quantity: 2,
     minStock: 5,
     unitCost: 50,
     updatedAt: "2026-02-01T00:00:00.000Z",
-  },
-  {
+  }),
+  productFixture({
     id: "3",
     name: "Gama",
     sku: "G-3",
-    description: "",
-    category: "Eletrônicos",
     quantity: 0,
     minStock: 1,
     unitCost: 20,
     updatedAt: "2026-03-01T00:00:00.000Z",
-  },
+  }),
 ];
 
 describe("queryProducts", () => {
